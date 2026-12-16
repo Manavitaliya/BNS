@@ -73,14 +73,286 @@ class _BnsHomeState extends State<BnsHome> {
 
 class SectionListPage extends StatelessWidget {final String title,subtitle;final List<Map<String,dynamic>> sections;final void Function(Map<String,dynamic>) onOpen;const SectionListPage({super.key,required this.title,required this.subtitle,required this.sections,required this.onOpen});@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700))),body:ListView(padding:const EdgeInsets.all(18),children:[Text(subtitle,style:const TextStyle(color:muted,fontSize:11)),const SizedBox(height:14),...sections.map((s)=>Card(color:Colors.white,elevation:0,margin:const EdgeInsets.only(bottom:8),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),side:const BorderSide(color:line)),child:ListTile(onTap:()=>onOpen(s),leading:Text('§ ${s['id']}',style:const TextStyle(color:navy,fontWeight:FontWeight.w800)),title:Text(s['title'].toString(),style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:ink)),subtitle:Text('Chapter ${s['chapter']}',style:const TextStyle(fontSize:10,color:muted)),trailing:const Icon(Icons.chevron_right,color:navy))))]));}}
 
-class SectionPage extends StatefulWidget {final Map<String,dynamic> section;final List<Map<String,dynamic>> allSections;final Set<String> bookmarks;final Future<void> Function(String) onBookmark;final void Function(Map<String,dynamic>) onOpen;const SectionPage({super.key,required this.section,required this.allSections,required this.bookmarks,required this.onBookmark,required this.onOpen});@override State<SectionPage> createState()=>_SectionPageState();}
-class _SectionPageState extends State<SectionPage>{bool panelOpen=false;int panelTab=0;bool get saved=>widget.bookmarks.contains(widget.section['id'].toString());@override Widget build(BuildContext context){final s=widget.section;final id=s['id'].toString();final idx=widget.allSections.indexWhere((x)=>x['id'].toString()==id);return Scaffold(appBar:AppBar(title:Text('Section $id',style:const TextStyle(fontSize:17,fontWeight:FontWeight.w700)),actions:[IconButton(onPressed:()async{await widget.onBookmark(id);setState((){});},icon:Icon(saved?Icons.bookmark:Icons.bookmark_border))]),body:Stack(children:[ListView(padding:const EdgeInsets.fromLTRB(17,18,17,120),children:[Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFE5EBFF),Color(0xFFF0EDFF)]),borderRadius:BorderRadius.circular(20)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CHAPTER ${s['chapter']}  •  ${s['chapterTitle']}',style:const TextStyle(color:navy2,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:.6)),const SizedBox(height:12),Text('SECTION $id',style:const TextStyle(color:navy,fontSize:11,fontWeight:FontWeight.w800,letterSpacing:1)),const SizedBox(height:4),Text(s['title'].toString(),style:const TextStyle(color:ink,fontSize:21,fontWeight:FontWeight.w800,height:1.2))]),),const SizedBox(height:16),Row(children:[const Expanded(child:Text('STATUTORY TEXT',style:TextStyle(color:muted,fontWeight:FontWeight.w800,fontSize:10,letterSpacing:1))),IconButton(onPressed:(){Clipboard.setData(ClipboardData(text:'Section $id. ${s['title']}\n${s['text']}'));ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Section text copied')));},icon:const Icon(Icons.copy_outlined,size:18,color:navy))]),Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:line)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Row(children:[Icon(Icons.verified_outlined,color:Color(0xFF3B8B70),size:17),SizedBox(width:7),Text('ORIGINAL PROVISION',style:TextStyle(color:muted,fontWeight:FontWeight.w800,fontSize:9,letterSpacing:.7))]),const SizedBox(height:12),..._legalLines(s['text'].toString())])),const SizedBox(height:18),Row(children:[Expanded(child:OutlinedButton.icon(onPressed:idx>0?(){widget.onOpen(widget.allSections[idx-1]);Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>SectionPage(section:widget.allSections[idx-1],allSections:widget.allSections,bookmarks:widget.bookmarks,onBookmark:widget.onBookmark,onOpen:widget.onOpen)));}:null,icon:const Icon(Icons.arrow_back,size:16),label:const Text('Previous'))),const SizedBox(width:10),Expanded(child:FilledButton.icon(onPressed:idx<widget.allSections.length-1?(){final n=widget.allSections[idx+1];widget.onOpen(n);Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>SectionPage(section:n,allSections:widget.allSections,bookmarks:widget.bookmarks,onBookmark:widget.onBookmark,onOpen:widget.onOpen)));}:null,icon:const Icon(Icons.arrow_forward,size:16),label:const Text('Next')))]),]),
-    Positioned(left:0,right:0,bottom:0,child:Container(decoration:BoxDecoration(color:Colors.white,borderRadius:const BorderRadius.vertical(top:Radius.circular(23)),boxShadow:[BoxShadow(color:navy.withOpacity(.12),blurRadius:20,offset:const Offset(0,-5))]),child:Column(mainAxisSize:MainAxisSize.min,children:[GestureDetector(onTap:()=>setState(()=>panelOpen=!panelOpen),child:Padding(padding:const EdgeInsets.fromLTRB(18,10,18,8),child:Column(children:[Container(width:38,height:4,decoration:BoxDecoration(color:const Color(0xFFD3D9E8),borderRadius:BorderRadius.circular(4))),const SizedBox(height:10),Row(children:[const Icon(Icons.auto_awesome_mosaic_outlined,color:navy,size:19),const SizedBox(width:9),const Expanded(child:Text('CONTEXT PANEL',style:TextStyle(color:ink,fontWeight:FontWeight.w800,fontSize:11,letterSpacing:.6))),Text(panelOpen?'Collapse':'Explore',style:const TextStyle(color:navy,fontWeight:FontWeight.w700,fontSize:11)),Icon(panelOpen?Icons.keyboard_arrow_down:Icons.keyboard_arrow_up,color:navy)] )])),if(panelOpen)...[_panelTabs(),SizedBox(height:230,child:_panelContent(s))]else:Padding(padding:const EdgeInsets.fromLTRB(14,0,14,14),child:Row(children:[_miniAction(Icons.account_tree_outlined,'Related',()=>_openPanel(0)),_miniAction(Icons.gavel_outlined,'Case laws',()=>_openPanel(1)),_miniAction(Icons.lightbulb_outline,'Insights',()=>_openPanel(2)),_miniAction(Icons.note_add_outlined,'Notes',()=>_openPanel(3))]))]))),]),);}
-  void _openPanel(int t)=>setState(() { panelOpen=true; panelTab=t; });
-  Widget _miniAction(IconData i,String t,VoidCallback f)=>Expanded(child:TextButton.icon(onPressed:f,icon:Icon(i,size:16),label:Text(t,style:const TextStyle(fontSize:10)),style:TextButton.styleFrom(foregroundColor:navy)));
-  Widget _panelTabs()=>SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:['Related sections','Case laws','Quick insights','My notes'].asMap().entries.map((e)=>Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text(e.value,style:const TextStyle(fontSize:10)),selected:panelTab==e.key,onSelected:(_)=>setState(()=>panelTab=e.key),selectedColor:const Color(0xFFE7EDFF),labelStyle:TextStyle(color:panelTab==e.key?navy:muted,fontWeight:FontWeight.w700),side:BorderSide.none))).toList()));
-  Widget _panelContent(Map<String,dynamic> s){if(panelTab==0){final id=int.tryParse(s['id'].toString())??0;final related=widget.allSections.where((x){final n=int.tryParse(x['id'].toString())??0;return (n-id).abs()<=2&&n!=id;}).toList();return ListView(padding:const EdgeInsets.all(14),children:related.map((x)=>ListTile(dense:true,leading:const Icon(Icons.link,color:navy,size:18),title:Text('Section ${x['id']} — ${x['title']}',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:ink)),onTap:(){widget.onOpen(x);Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>SectionPage(section:x,allSections:widget.allSections,bookmarks:widget.bookmarks,onBookmark:widget.onBookmark,onOpen:widget.onOpen)));})).toList());}if(panelTab==1)return const _PanelInfo(icon:Icons.gavel_outlined,title:'Case-law research',message:'Case-law references are not embedded yet. This panel is reserved for verified judgments linked to this provision.');if(panelTab==2)return _PanelInfo(icon:Icons.lightbulb_outline,title:'Quick insights',message:'This panel will contain a plain-language explanation, key ingredients and important exam points. The statutory text above remains unchanged.');return _NotesPanel(sectionId: s['id'].toString());}
-  List<Widget> _legalLines(String text){final lines=text.split('\n');return lines.map((line){final t=line.trim();if(t.isEmpty)return const SizedBox(height:7);final lower=t.toLowerCase();Color bg=Colors.transparent;Color border=Colors.transparent;double left=0;FontWeight weight=FontWeight.w400;Color fg=ink; if(RegExp(r'^\([0-9]+\)').hasMatch(t)){bg=const Color(0xFFEAF0FF);border=const Color(0xFFCCD8FF);left=7;weight=FontWeight.w600;}else if(RegExp(r'^\([a-z]\)').hasMatch(t)){bg=const Color(0xFFF0EAFE);border=const Color(0xFFDED0FA);left=23;weight=FontWeight.w600;}else if(RegExp(r'^\([ivxlcdm]+\)').hasMatch(t)){bg=const Color(0xFFE8F5F0);border=const Color(0xFFCDE9DD);left=39;}else if(lower.startsWith('explanation')){bg=const Color(0xFFE8F4FF);border=const Color(0xFFCBE4FA);left=8;weight=FontWeight.w700;}else if(lower.startsWith('illustration')){bg=const Color(0xFFFFF2DF);border=const Color(0xFFF5DDB7);left=8;weight=FontWeight.w700;fg=const Color(0xFF77501D);}else if(lower.startsWith('provided that')||lower.startsWith('provided further')){bg=const Color(0xFFFFF5E8);border=const Color(0xFFF4E2C6);left=16;}else if(lower.startsWith('exception')){bg=const Color(0xFFEAF6EF);border=const Color(0xFFCDE8D7);left=8;weight=FontWeight.w700;}return Container(width:double.infinity,margin:const EdgeInsets.only(bottom:7),padding:EdgeInsets.fromLTRB(10+left,10,10,10),decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(11),border:border==Colors.transparent?null:Border.all(color:border)),child:Text(t,style:TextStyle(color:fg,fontSize:13,height:1.48,fontWeight:weight)));}).toList();}
+class SectionPage extends StatefulWidget {
+  final Map<String, dynamic> section;
+  final List<Map<String, dynamic>> allSections;
+  final Set<String> bookmarks;
+  final Future<void> Function(String) onBookmark;
+  final void Function(Map<String, dynamic>) onOpen;
+
+  const SectionPage({
+    super.key,
+    required this.section,
+    required this.allSections,
+    required this.bookmarks,
+    required this.onBookmark,
+    required this.onOpen,
+  });
+
+  @override
+  State<SectionPage> createState() => _SectionPageState();
+}
+
+class _SectionPageState extends State<SectionPage> {
+  bool panelOpen = false;
+  int panelTab = 0;
+
+  bool get saved => widget.bookmarks.contains(widget.section['id'].toString());
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.section;
+    final id = s['id'].toString();
+    final idx = widget.allSections.indexWhere((x) => x['id'].toString() == id);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Section $id', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        actions: [
+          IconButton(
+            onPressed: () async {
+              await widget.onBookmark(id);
+              setState(() {});
+            },
+            icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          ListView(
+            padding: const EdgeInsets.fromLTRB(17, 18, 17, 120),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(19),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFFE5EBFF), Color(0xFFF0EDFF)]),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('CHAPTER ${s['chapter']}  •  ${s['chapterTitle']}', style: const TextStyle(color: navy2, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .6)),
+                    const SizedBox(height: 12),
+                    Text('SECTION $id', style: const TextStyle(color: navy, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                    const SizedBox(height: 4),
+                    Text(s['title'].toString(), style: const TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w800, height: 1.2)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Expanded(child: Text('STATUTORY TEXT', style: TextStyle(color: muted, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 1))),
+                  IconButton(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: 'Section $id. ${s['title']}\n${s['text']}'));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Section text copied')));
+                    },
+                    icon: const Icon(Icons.copy_outlined, size: 18, color: navy),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(children: [
+                      Icon(Icons.verified_outlined, color: Color(0xFF3B8B70), size: 17),
+                      SizedBox(width: 7),
+                      Text('ORIGINAL PROVISION', style: TextStyle(color: muted, fontWeight: FontWeight.w800, fontSize: 9, letterSpacing: .7)),
+                    ]),
+                    const SizedBox(height: 12),
+                    ..._legalLines(s['text'].toString()),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: idx > 0 ? () {
+                        final previous = widget.allSections[idx - 1];
+                        widget.onOpen(previous);
+                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SectionPage(section: previous, allSections: widget.allSections, bookmarks: widget.bookmarks, onBookmark: widget.onBookmark, onOpen: widget.onOpen)));
+                      } : null,
+                      icon: const Icon(Icons.arrow_back, size: 16),
+                      label: const Text('Previous'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: idx < widget.allSections.length - 1 ? () {
+                        final next = widget.allSections[idx + 1];
+                        widget.onOpen(next);
+                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SectionPage(section: next, allSections: widget.allSections, bookmarks: widget.bookmarks, onBookmark: widget.onBookmark, onOpen: widget.onOpen)));
+                      } : null,
+                      icon: const Icon(Icons.arrow_forward, size: 16),
+                      label: const Text('Next'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(23)),
+                boxShadow: [BoxShadow(color: navy.withOpacity(.12), blurRadius: 20, offset: const Offset(0, -5))],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: () => setState(() => panelOpen = !panelOpen),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                      child: Column(
+                        children: [
+                          Container(width: 38, height: 4, decoration: BoxDecoration(color: const Color(0xFFD3D9E8), borderRadius: BorderRadius.circular(4))),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              const Icon(Icons.auto_awesome_mosaic_outlined, color: navy, size: 19),
+                              const SizedBox(width: 9),
+                              const Expanded(child: Text('CONTEXT PANEL', style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: .6))),
+                              Text(panelOpen ? 'Collapse' : 'Explore', style: const TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 11)),
+                              Icon(panelOpen ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up, color: navy),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (panelOpen) ...[
+                    _panelTabs(),
+                    SizedBox(height: 230, child: _panelContent(s)),
+                  ] else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                      child: Row(
+                        children: [
+                          _miniAction(Icons.account_tree_outlined, 'Related', () => _openPanel(0)),
+                          _miniAction(Icons.gavel_outlined, 'Case laws', () => _openPanel(1)),
+                          _miniAction(Icons.lightbulb_outline, 'Insights', () => _openPanel(2)),
+                          _miniAction(Icons.note_add_outlined, 'Notes', () => _openPanel(3)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openPanel(int tab) => setState(() {
+    panelOpen = true;
+    panelTab = tab;
+  });
+
+  Widget _miniAction(IconData icon, String title, VoidCallback action) => Expanded(
+    child: TextButton.icon(
+      onPressed: action,
+      icon: Icon(icon, size: 16),
+      label: Text(title, style: const TextStyle(fontSize: 10)),
+      style: TextButton.styleFrom(foregroundColor: navy),
+    ),
+  );
+
+  Widget _panelTabs() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Row(
+      children: ['Related sections', 'Case laws', 'Quick insights', 'My notes'].asMap().entries.map((entry) => Padding(
+        padding: const EdgeInsets.only(right: 7),
+        child: ChoiceChip(
+          label: Text(entry.value, style: const TextStyle(fontSize: 10)),
+          selected: panelTab == entry.key,
+          onSelected: (_) => setState(() => panelTab = entry.key),
+          selectedColor: const Color(0xFFE7EDFF),
+          labelStyle: TextStyle(color: panelTab == entry.key ? navy : muted, fontWeight: FontWeight.w700),
+          side: BorderSide.none,
+        ),
+      )).toList(),
+    ),
+  );
+
+  Widget _panelContent(Map<String, dynamic> s) {
+    if (panelTab == 0) {
+      final id = int.tryParse(s['id'].toString()) ?? 0;
+      final related = widget.allSections.where((x) {
+        final number = int.tryParse(x['id'].toString()) ?? 0;
+        return (number - id).abs() <= 2 && number != id;
+      }).toList();
+      return ListView(
+        padding: const EdgeInsets.all(14),
+        children: related.map((x) => ListTile(
+          dense: true,
+          leading: const Icon(Icons.link, color: navy, size: 18),
+          title: Text('Section ${x['id']} — ${x['title']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ink)),
+          onTap: () {
+            widget.onOpen(x);
+            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SectionPage(section: x, allSections: widget.allSections, bookmarks: widget.bookmarks, onBookmark: widget.onBookmark, onOpen: widget.onOpen)));
+          },
+        )).toList(),
+      );
+    }
+    if (panelTab == 1) {
+      return const _PanelInfo(icon: Icons.gavel_outlined, title: 'Case-law research', message: 'Case-law references are not embedded yet. This panel is reserved for verified judgments linked to this provision.');
+    }
+    if (panelTab == 2) {
+      return const _PanelInfo(icon: Icons.lightbulb_outline, title: 'Quick insights', message: 'This panel will contain a plain-language explanation, key ingredients and important exam points. The statutory text above remains unchanged.');
+    }
+    return _NotesPanel(sectionId: s['id'].toString());
+  }
+
+  List<Widget> _legalLines(String text) {
+    final lines = text.split('\n');
+    return lines.map((line) {
+      final t = line.trim();
+      if (t.isEmpty) return const SizedBox(height: 7);
+      final lower = t.toLowerCase();
+      Color bg = Colors.transparent;
+      Color border = Colors.transparent;
+      double left = 0;
+      FontWeight weight = FontWeight.w400;
+      Color fg = ink;
+      if (RegExp(r'^\([0-9]+\)').hasMatch(t)) {
+        bg = const Color(0xFFEAF0FF); border = const Color(0xFFCCD8FF); left = 7; weight = FontWeight.w600;
+      } else if (RegExp(r'^\([a-z]\)').hasMatch(t)) {
+        bg = const Color(0xFFF0EAFE); border = const Color(0xFFDED0FA); left = 23; weight = FontWeight.w600;
+      } else if (RegExp(r'^\([ivxlcdm]+\)').hasMatch(t)) {
+        bg = const Color(0xFFE8F5F0); border = const Color(0xFFCDE9DD); left = 39;
+      } else if (lower.startsWith('explanation')) {
+        bg = const Color(0xFFE8F4FF); border = const Color(0xFFCBE4FA); left = 8; weight = FontWeight.w700;
+      } else if (lower.startsWith('illustration')) {
+        bg = const Color(0xFFFFF2DF); border = const Color(0xFFF5DDB7); left = 8; weight = FontWeight.w700; fg = const Color(0xFF77501D);
+      } else if (lower.startsWith('provided that') || lower.startsWith('provided further')) {
+        bg = const Color(0xFFFFF5E8); border = const Color(0xFFF4E2C6); left = 16;
+      } else if (lower.startsWith('exception')) {
+        bg = const Color(0xFFEAF6EF); border = const Color(0xFFCDE8D7); left = 8; weight = FontWeight.w700;
+      }
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 7),
+        padding: EdgeInsets.fromLTRB(10 + left, 10, 10, 10),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11), border: border == Colors.transparent ? null : Border.all(color: border)),
+        child: Text(t, style: TextStyle(color: fg, fontSize: 13, height: 1.48, fontWeight: weight)),
+      );
+    }).toList();
+  }
 }
 
 class _NotesPanel extends StatefulWidget {final String sectionId;const _NotesPanel({required this.sectionId});@override State<_NotesPanel> createState()=>_NotesPanelState();}
