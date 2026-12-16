@@ -1,0 +1,15 @@
+name: bns_mobile
+description: Bharatiya Nyaya Sanhita 2023 legal reference app.
+publish_to: 'none'
+version: 1.0.0+1
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  cupertino_icons: ^1.0.8
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/bns.json
